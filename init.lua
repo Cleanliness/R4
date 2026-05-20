@@ -12,24 +12,27 @@ require('custom.diagnostic')
 ------------------------------------------------------
 --  NOTE: You can configure plugins after the setup call,
 --  as they will be available in your neovim runtime.
+--
+local gh = 'https://github.com/'
 
 vim.pack.add({
-  'https://github.com/nvim-lua/plenary.nvim',                    -- telescope dep
-  'https://github.com/tpope/vim-sleuth',                         -- auto indent
-  'https://github.com/lewis6991/gitsigns.nvim',
-  "https://github.com/folke/zen-mode.nvim",                      -- vcenter buf
+  gh .. 'nvim-lua/plenary.nvim',                    -- telescope dep
+  gh .. 'tpope/vim-sleuth',                         -- auto indent
+  gh .. 'lewis6991/gitsigns.nvim',
+  gh .. "folke/zen-mode.nvim",                      -- vcenter buf
 
   -- requires config
-  "https://github.com/navarasu/onedark.nvim",
+  gh .. "navarasu/onedark.nvim",
+  gh .. "ggml-org/llama.vim",
   {
-    src = 'https://github.com/nvim-telescope/telescope.nvim',
+    src = gh .. 'nvim-telescope/telescope.nvim',
   },
   {
-    src = 'https://github.com/nvim-treesitter/nvim-treesitter',
+    src = gh .. 'nvim-treesitter/nvim-treesitter',
     version = 'main',
   },
   {
-    src = 'https://github.com/saghen/blink.cmp',
+    src = gh .. 'saghen/blink.cmp',
     version = vim.version.range("^1"),
   }
 })
