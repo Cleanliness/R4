@@ -1,5 +1,8 @@
 #!/bin/bash
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+echo "Dir to be installed: $SCRIPT_DIR"
 echo "Fresh install to:"
 
 # capture nvim paths
@@ -25,7 +28,7 @@ if [ "$CONT" = "y" ]; then
     mkdir -p "$NVIM_CONF"
 
     echo "Copying files..."
-    cp -r . "$NVIM_CONF"
+    cp -r "$SCRIPT_DIR"/* "$NVIM_CONF"
 
     echo "Cleaning up any .git directory"
     rm -rf "$NVIM_CONF/.git"

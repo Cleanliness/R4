@@ -10,7 +10,7 @@ local search_wdir = function()
 end
 
 -- search current buffer
-local search_buf = function()
+local search_curr_buf = function()
   local builtin = require('telescope.builtin')
   builtin.current_buffer_fuzzy_find(require('telescope.themes').get_dropdown {
     previewer = true,
@@ -20,6 +20,11 @@ end
 -- search files in cwd
 local search_files = function()
   require('telescope.builtin').find_files()
+end
+
+-- search open buffers
+local search_buffers = function()
+  require('telescope.builtin').buffers()
 end
 
 ------------------------------------------------------
@@ -58,11 +63,12 @@ local config = function()
     }
   }
 
-  -- keymaps
+  -- picker keymaps
   vim.keymap.set('n', '<leader>g', search_wdir, {desc = 'Live grep in working directory'})
   vim.keymap.set('n', '<leader>f', search_files, {desc = 'Search all files in working dir'})
   vim.keymap.set('n', '<leader>F', builtin.git_files, {desc = 'Search git tracked files in working dir'})
-  vim.keymap.set('n', '<leader>/', search_buf, {desc = '[/] Fuzzily search in current buffer'})
+  vim.keymap.set('n', '<leader>/', search_curr_buf, {desc = '[/] Fuzzily search in current buffer'})
+  vim.keymap.set('n', '<leader>b', search_buffers, {desc = 'Search all buffers'})
   vim.keymap.set('n', '<leader><space>', builtin.resume, {desc = 'Resume last search'})
 
 end

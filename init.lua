@@ -23,7 +23,7 @@ vim.pack.add({
 
   -- requires config
   gh .. "navarasu/onedark.nvim",
-  gh .. "ggml-org/llama.vim",
+  -- gh .. "ggml-org/llama.vim",
   {
     src = gh .. 'nvim-telescope/telescope.nvim',
   },
@@ -59,7 +59,6 @@ require('custom.netrw')
 require('custom.term')
 
 -- telescope.* not working
-require('custom.doc')
 require('custom.git')
 require('custom.quickfix')
 require('custom.gpt')
