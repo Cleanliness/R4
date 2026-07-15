@@ -44,7 +44,7 @@ vim.pack.add({
 -- and configurable
 
 -- TODO:
-require('plugins.lsp').config()
+require('core.lsp').config()
 require('plugins.color').config()
 require('plugins.telescope').config()
 require('plugins.treesitter').config()

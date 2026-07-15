@@ -8,10 +8,8 @@ end
 
 --------------------------------------------------
 
-local configs = {
-
--- LUA
-luals = {
+-- lua
+local lua_language_server = {
   cmd = { "lua-language-server" },
   filetypes = {'lua'},
   root_markers = { '.luarc.json', '.luarc.jsonc' },
@@ -20,48 +18,72 @@ luals = {
       runtime = { version = "LuaJIT" }
     }
   }
-},
+}
 
 -- python
-pylsp = {
+
+-- too unstable rn. breaks with flax.nnx completion
+local pyrefly = {
   cmd = {
     "pyrefly",
     "lsp",
   },
   filetypes = {'python'},
   root_markers = { ".pyproject.toml", "setup.py", "requirements.txt" },
-},
+}
+
+local basedpyright = {
+  cmd = {
+    "basedpyright-langserver",
+    "--stdio",
+  },
+  filetypes = {'python'},
+  root_markers = { ".pyproject.toml", "setup.py", "requirements.txt" },
+  settings = {
+    basedpyright = {
+      typeCheckingMode = "basic"
+    }
+  }
+}
+
 
 -- js
-tsls = {
+local tsls = {
   cmd = {
     "vtsls",
     "--stdio"
   },
   filetypes = {'typescript', 'javascript'},
   root_markers = {"package.json", "tsconfig.json", "jsconfig.json"},
-},
+}
 
 -- c
-cxxls = {
+local clangd = {
   cmd = { "clangd" },
   filetypes = {'c', 'cpp', 'cuda'},
   root_markers = {"Makefile", "CMakeLists.txt"}
-},
+}
 
 -- rust
-rsls = {
+local rust_analyzer = {
   cmd = { "rust-analyzer" },
   filetypes = {'rust'},
   root_markers = { "Cargo.toml", "rust-project.json" },
 }
 
-} -- /configs
+--------------------------------------------------
+
+local active_lsp = {
+  pylsp = basedpyright,
+  cxxls = clangd,
+  luals = lua_language_server,
+  rsls  = rust_analyzer
+}
 
 --------------------------------------------------
 
 local apply_config = function()
-  for k, v in pairs(configs) do
+  for k, v in pairs(active_lsp) do
     vim.lsp.config(k, v)
     vim.lsp.enable(k)
   end
@@ -70,3 +92,4 @@ end
 return {
   apply_config = apply_config,
 }
+
