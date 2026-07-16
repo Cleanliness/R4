@@ -29,7 +29,7 @@ local pyrefly = {
     "lsp",
   },
   filetypes = {'python'},
-  root_markers = { ".pyproject.toml", "setup.py", "requirements.txt" },
+  root_markers = { "pyproject.toml", "setup.py", "requirements.txt" },
 }
 
 local basedpyright = {
@@ -38,11 +38,12 @@ local basedpyright = {
     "--stdio",
   },
   filetypes = {'python'},
-  root_markers = { ".pyproject.toml", "setup.py", "requirements.txt" },
+  root_markers = { "pyproject.toml", "setup.py", "requirements.txt" },
+-- https://docs.basedpyright.com/v1.22.1/configuration/language-server-settings
   settings = {
     basedpyright = {
       typeCheckingMode = "basic"
-    }
+    },
   }
 }
 
