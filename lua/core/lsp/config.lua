@@ -8,8 +8,12 @@ end
 
 --------------------------------------------------
 
+
+-- (lsp_config, is_enabled)
+local config = {
+
 -- lua
-local lua_language_server = {
+lua_language_server = {true, {
   cmd = { "lua-language-server" },
   filetypes = {'lua'},
   root_markers = { '.luarc.json', '.luarc.jsonc' },
@@ -18,21 +22,21 @@ local lua_language_server = {
       runtime = { version = "LuaJIT" }
     }
   }
-}
+}},
 
 -- python
 
 -- too unstable rn. breaks with flax.nnx completion
-local pyrefly = {
+pyrefly = {false, {
   cmd = {
     "pyrefly",
     "lsp",
   },
   filetypes = {'python'},
   root_markers = { "pyproject.toml", "setup.py", "requirements.txt" },
-}
+}},
 
-local basedpyright = {
+basedpyright = {true, {
   cmd = {
     "basedpyright-langserver",
     "--stdio",
@@ -45,48 +49,54 @@ local basedpyright = {
       typeCheckingMode = "basic"
     },
   }
-}
+}},
+
+ruff = {true, {
+  cmd = {
+    "ruff",
+    "server",
+  },
+  filetypes = {'python'},
+  root_markers = { "pyproject.toml", "setup.py", "requirements.txt" },
+}},
 
 
 -- js
-local tsls = {
+tsls = {true, {
   cmd = {
     "vtsls",
     "--stdio"
   },
   filetypes = {'typescript', 'javascript'},
   root_markers = {"package.json", "tsconfig.json", "jsconfig.json"},
-}
+}},
 
 -- c
-local clangd = {
+clangd = {true, {
   cmd = { "clangd" },
   filetypes = {'c', 'cpp', 'cuda'},
   root_markers = {"Makefile", "CMakeLists.txt"}
-}
+}},
 
 -- rust
-local rust_analyzer = {
+rust_analyzer = {true, {
   cmd = { "rust-analyzer" },
   filetypes = {'rust'},
   root_markers = { "Cargo.toml", "rust-project.json" },
+}},
+
 }
-
---------------------------------------------------
-
-local active_lsp = {
-  pylsp = basedpyright,
-  cxxls = clangd,
-  luals = lua_language_server,
-  rsls  = rust_analyzer
-}
-
 --------------------------------------------------
 
 local apply_config = function()
-  for k, v in pairs(active_lsp) do
-    vim.lsp.config(k, v)
-    vim.lsp.enable(k)
+  for k, v in pairs(config) do
+    local is_enabled = v[1]
+    local lsp_conf = v[2]
+    vim.lsp.config(k, lsp_conf)
+
+    if is_enabled then
+      vim.lsp.enable(k)
+    end
   end
 end
 
