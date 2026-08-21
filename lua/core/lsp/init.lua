@@ -51,6 +51,10 @@ end
 --   )
 -- end
 
+local lsp_detach = function ()
+  -- TODO
+end
+
 ------------------------------------------------------
 
 local function on_lsp_attach(args)

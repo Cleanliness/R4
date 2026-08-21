@@ -35,6 +35,11 @@ local search_buffers = function()
   require('telescope.builtin').buffers()
 end
 
+-- picker for lsp references
+local search_references = function()
+  require('telescope.builtin').lsp_references()
+end
+
 ------------------------------------------------------
 --                    Config
 ------------------------------------------------------
@@ -76,6 +81,7 @@ local config = function()
   vim.keymap.set('n', '<leader>F', search_files_raw, {desc = 'Search git tracked files in working dir'})
   vim.keymap.set('n', '<leader>/', search_curr_buf, {desc = '[/] Fuzzily search in current buffer'})
   vim.keymap.set('n', '<leader>b', search_buffers, {desc = 'Search all buffers'})
+  vim.keymap.set('n', '<leader>r', search_references, {desc = 'Search all lsp references'})
   vim.keymap.set('n', '<leader><space>', builtin.resume, {desc = 'Resume last search'})
 
 end

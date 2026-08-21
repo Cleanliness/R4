@@ -1,111 +1,117 @@
 local state = {
-  enabled = false,
-  key_found = false,
-  curr_endpoint = "https://codestral.mistral.ai/v1/fim/completions",
-  last_req = nil
+  curr_lm_config = {},
+  lm_available = false,
+  lm_jobid = nil,
 }
 
-local curl = nil
-local API_KEY = nil
 
 --------------------------------------------------
 
--- configuration
-local function setup()
-  API_KEY = os.getenv("MISTRAL_API_KEY")
-  if API_KEY then
-    state.enabled = true
-    state.key_found = true
+
+local function start_lm_srv()
+  if state.curr_lm_config.cmd == nil then
+    vim.notify("[fitm.start_lm_srv] no start command", vim.log.levels.ERROR)
+    return
   end
 
-  curl = require("plenary.curl")
+  if state.lm_jobid ~= nil then
+    vim.notify("[fitm.start_lm_srv] lm already running", vim.log.levels.ERROR)
+    return
+  end
+
+  local lm_jobid = vim.fn.jobstart(
+    vim.list_extend({ state.curr_lm_config.cmd }, state.curr_lm_config.cmd_args),
+    {
+      on_exit = function(_job_id, exit_code, _event_type)
+        state.lm_jobid = nil
+        if exit_code ~= 0 then
+          vim.notify("[fitm.start_lm_srv] llama-server exited with code " .. exit_code, vim.log.levels.ERROR)
+        end
+      end,
+    }
+  )
+  state.lm_jobid = lm_jobid
 end
+
+local function stop_lm()
+  if state.lm_jobid ~= nil then
+    vim.fn.jobstop(state.lm_jobid)
+    state.lm_jobid = nil
+  end
+
+  -- no management for cloud models
+  state.lm_available = false
+end
+
+
+local function start_lm()
+  if state.curr_lm_config.cmd ~= nil then
+    start_lm_srv()
+  end
+
+  -- TODO: might want to add conn check
+  state.lm_available = true
+end
+
+--------------------------------------------------
+
+local function setup(config)
+  local lmconfig = require('custom.gpt.lmconfig')
+  local sel_lm_config = lmconfig[config.default_lm]
+
+  if sel_lm_config == nil then
+    return
+  end
+  state.curr_lm_config = sel_lm_config
+
+  -- lm startup
+  if config.autoload then
+    start_lm_srv()
+  end
+
+end
+
 
 local function check_health()
   vim.print(state)
 end
 
-local function is_ready()
-  return state.enabled or (curr_endpoint ~= nil and key_found ~= nil)
-end
 
---------------------------------------------------
---                  Helpers
---------------------------------------------------
-
--- get content around cursor on current buffer
-local function get_text_around_cursor()
-  local row, col = unpack(vim.api.nvim_win_get_cursor(0))
-  row = row-1 -- buf_get_lines uses 0 indexing!!!
-
-  local line = vim.api.nvim_get_current_line()
-  local line_before = string.sub(line, 1, col)
-  local line_after = string.sub(line, col + 1)
-
-  -- [0, row) and (row, -1]
-  local before = vim.api.nvim_buf_get_lines(0, 0, row, false)
-  local after = vim.api.nvim_buf_get_lines(0, row+1, -1, false)
-
-  table.insert(before, line_before)
-  table.insert(after, 1, line_after)
-
-  before = table.concat(before, "\n")
-  after = table.concat(after, "\n")
-
-  return before, after, lb, la
-end
 
 --------------------------------------------------
 
--- mistral fitm api boilerplate
-local function codestral_call(pre, suf)
+local function request_fitm_completion(pre, suf)
 
-  if pre == nil and suf == nil then
+  if not state.lm_available then
+    vim.notify("[fitm.request_fitm_completion] lm not available", vim.log.levels.ERROR)
     return
   end
 
-  local headers = {
-    ['Content-Type'] = 'application/json',
-    ['Authorization'] = 'Bearer ' .. API_KEY,
-  }
+  local lm_impls = require('custom.gpt.glue')
+  local lm_kind_impl = lm_impls[state.curr_lm_config.kind]
 
-  local body = vim.fn.json_encode({
-    model = "codestral-latest",
-    prompt = pre,
-    suffix = suf,
-    max_tokens = 128,
-    temperature = 0
-  })
-
-  local resp = curl.post({
-    url = state.curr_endpoint,
-    headers = headers,
-    body = body,
-    accept = "application/json"
-  })
-
-  state.last_req = resp
-  if resp.status and resp.status == 200 then
-    local res = vim.fn.json_decode(resp.body)
-    state.last_req = res
-    return res.choices[1].message.content
+  if lm_kind_impl == nil then
+    vim.notify("[fitm.request_fitm_completion] lm kind not recognized", vim.log.levels.ERROR)
+    return
   end
 
-end
+  local lm_kind_fitm_impl = lm_kind_impl.fitm
+  if lm_kind_fitm_impl == nil then
+    vim.notify("[fitm.request_fitm_completion] fitm not implemented", vim.log.levels.ERROR)
+    return
+  end
 
---------------------------------------------------
-
-local function request_completion()
-  local pre, suf, lb, la = get_text_around_cursor()
-  local res = codestral_call(pre, suf)
+  local res = lm_kind_fitm_impl(pre, suf, state.curr_lm_config)
 
   return res
 end
 
+
 return {
   setup = setup,
-  request_completion = request_completion,
+  request_fitm_completion = request_fitm_completion,
   check_health = check_health,
-  get_text = get_text_around_cursor
+  start_lm = start_lm,
+  stop_lm = stop_lm
 }
 
