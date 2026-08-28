@@ -4,9 +4,7 @@ local state = {
   lm_jobid = nil,
 }
 
-
 --------------------------------------------------
-
 
 local function start_lm_srv()
   if state.curr_lm_config.cmd == nil then
@@ -27,6 +25,8 @@ local function start_lm_srv()
         if exit_code ~= 0 then
           vim.notify("[fitm.start_lm_srv] llama-server exited with code " .. exit_code, vim.log.levels.ERROR)
         end
+
+        state.lm_available = false
       end,
     }
   )
@@ -53,6 +53,29 @@ local function start_lm()
   state.lm_available = true
 end
 
+
+local function lm_stat()
+  vim.print(state)
+end
+
+
+local function swap_lm(lm_name)
+  local lmconfig = require('custom.gpt.lmconfig')
+  local new_lm_config = lmconfig[lm_name]
+
+  if new_lm_config == nil then
+    vim.notify("[fitm.swap_lm] unknown LM: " .. lm_name, vim.log.levels.ERROR)
+    return false
+  end
+
+  stop_lm()
+  state.curr_lm_config = new_lm_config
+  start_lm()
+
+  vim.notify("[fitm.swap_lm] switched to: " .. lm_name, vim.log.levels.INFO)
+  return true
+end
+
 --------------------------------------------------
 
 local function setup(config)
@@ -70,12 +93,6 @@ local function setup(config)
   end
 
 end
-
-
-local function check_health()
-  vim.print(state)
-end
-
 
 
 --------------------------------------------------
@@ -110,8 +127,9 @@ end
 return {
   setup = setup,
   request_fitm_completion = request_fitm_completion,
-  check_health = check_health,
+  lm_stat = lm_stat,
   start_lm = start_lm,
-  stop_lm = stop_lm
+  stop_lm = stop_lm,
+  swap_lm = swap_lm
 }
 

@@ -55,8 +55,8 @@ end, { desc = 'LSP definition (vertical split)' })
 ------------------------------------------------------
 
 -- Make the wheel scroll the viewport, not the cursor
-kmset('n', '<ScrollWheelUp>', '<C-Y>', { noremap = true })
-kmset('n', '<ScrollWheelDown>', '<C-E>', { noremap = true })
+kmset('n', '<ScrollWheelUp>', '3<C-Y>', { noremap = true })
+kmset('n', '<ScrollWheelDown>', '3<C-E>', { noremap = true })
 
 -- same thing in visual/insert/select mode
 kmset('i', '<ScrollWheelUp>', '<C-O><C-Y>', { noremap = true })

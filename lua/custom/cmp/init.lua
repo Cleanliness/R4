@@ -1,6 +1,6 @@
 -- :h ins-completion
 
-local fitm = require('custom.gpt.fitm')
+local fitm = require('custom.gpt.lm_man')
 
 local function get_text_around_cursor()
   local row, col = unpack(vim.api.nvim_win_get_cursor(0))

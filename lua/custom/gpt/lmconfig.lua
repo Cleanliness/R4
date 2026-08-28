@@ -17,6 +17,21 @@ granite = {
   }
 },
 
+granite2 = {
+  cmd = llamacpp_server_bin,
+  kind = "llamacpp_server",
+  endpoint = "http://localhost:19844",
+  cmd_args = {
+    "--port", "19844",
+    "--ctx-size", "8192",
+    "-m", vim.fn.expand("~/m/phat/models/granite4.2-3b-q6_k.gguf")
+  },
+  model_args = {
+    max_tokens = 128,
+    temperature = 0.2,
+  }
+},
+
 qwencode = {
   cmd = llamacpp_server_bin,
   kind = "llamacpp_server",

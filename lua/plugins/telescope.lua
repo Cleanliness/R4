@@ -4,25 +4,32 @@
 ------------------------------------------------------
 
 -- search working directory
-local search_wdir = function()
+local function search_wdir()
   local builtin = require('telescope.builtin')
   builtin.live_grep()
 end
 
 -- search current buffer
-local search_curr_buf = function()
+local function search_curr_buf()
   local builtin = require('telescope.builtin')
-  builtin.current_buffer_fuzzy_find(require('telescope.themes').get_dropdown {
+
+  builtin.current_buffer_fuzzy_find({
     previewer = true,
+    layout_strategy = "vertical",
+    layout_config = {
+      width = 0.80,
+      height = 0.90,
+      preview_height = 0.55
+    },
   })
 end
 
 -- search files in cwd
-local search_files = function()
+local function search_files()
   require('telescope.builtin').find_files()
 end
 
-local search_files_raw = function()
+local function search_files_raw()
   require('telescope.builtin').find_files({
     hidden=true,
     no_ignore=true,
@@ -31,12 +38,12 @@ local search_files_raw = function()
 end
 
 -- search open buffers
-local search_buffers = function()
+local function search_buffers()
   require('telescope.builtin').buffers()
 end
 
 -- picker for lsp references
-local search_references = function()
+local function search_references()
   require('telescope.builtin').lsp_references()
 end
 
@@ -79,7 +86,7 @@ local config = function()
   vim.keymap.set('n', '<leader>g', search_wdir, {desc = 'Live grep in working directory'})
   vim.keymap.set('n', '<leader>f', search_files, {desc = 'Search all files in working dir'})
   vim.keymap.set('n', '<leader>F', search_files_raw, {desc = 'Search git tracked files in working dir'})
-  vim.keymap.set('n', '<leader>/', search_curr_buf, {desc = '[/] Fuzzily search in current buffer'})
+  vim.keymap.set('n', '<leader>/', search_curr_buf, {desc = 'Fuzzy search in current buffer'})
   vim.keymap.set('n', '<leader>b', search_buffers, {desc = 'Search all buffers'})
   vim.keymap.set('n', '<leader>r', search_references, {desc = 'Search all lsp references'})
   vim.keymap.set('n', '<leader><space>', builtin.resume, {desc = 'Resume last search'})
