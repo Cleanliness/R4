@@ -6,6 +6,7 @@ require('core.colorcolumn')
 require('core.clipboard')
 require('core.winbar').setup()
 require('custom.diagnostic')
+require('sugar')
 
 ------------------------------------------------------
 --                   Plugin Setup
@@ -23,7 +24,6 @@ vim.pack.add({
 
   -- requires config
   gh .. "navarasu/onedark.nvim",
-  -- gh .. "ggml-org/llama.vim",
   {
     src = gh .. 'nvim-telescope/telescope.nvim',
   },
@@ -43,13 +43,11 @@ vim.pack.add({
 -- At this point, all plugins are loaded/built
 -- and configurable
 
--- TODO:
 require('core.lsp').config()
 require('plugins.color').config()
 require('plugins.telescope').config()
 require('plugins.treesitter').config()
 require('plugins.blink_cmp').config()
-
 
 ------------------------------------------------------
 --                post-config things
@@ -63,16 +61,4 @@ require('custom.git')
 require('custom.quickfix')
 require('custom.gpt')
 require('custom.cmp')
-
-
--- Highlight on yank
--- See `:help vim.highlight.on_yank()`
-local highlight_group = vim.api.nvim_create_augroup('YankHighlight', { clear = true })
-vim.api.nvim_create_autocmd('TextYankPost', {
-  callback = function()
-    vim.highlight.on_yank()
-  end,
-  group = highlight_group,
-  pattern = '*',
-})
 

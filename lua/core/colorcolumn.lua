@@ -1,4 +1,5 @@
--- Sane colorcolumn defaults for popular style guides
+-- i.e. the vertical ruler to indicate right margin
+-- Sane defaults for popular style guides
 -----------------------------------------------------------------------------
 
 local GUIDES = {
