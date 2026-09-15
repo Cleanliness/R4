@@ -4,7 +4,8 @@
 --   end, { desc = 'Toggle light/dark background' })
 -- end
 
-local config = function ()
+local function onedark_setup()
+
   require('onedark').setup {
     toggle_style_key = "<leader>ts",
     style = "dark",
@@ -20,6 +21,13 @@ local config = function ()
 
   -- Enable theme
   require('onedark').load()
+end
+
+
+local function config()
+  -- NOTE: should make sure terminal supports this
+  vim.opt.termguicolors = true
+  onedark_setup()
 end
 
 

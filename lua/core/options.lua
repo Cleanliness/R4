@@ -45,7 +45,6 @@ opt.signcolumn = 'yes'                  -- Keep signcolumn on by default
 opt.updatetime = 350
 opt.timeoutlen = 400
 
-opt.termguicolors = true                -- NOTE: You should make sure your terminal supports this
 
 -- tab and space
 opt.tabstop = 4
