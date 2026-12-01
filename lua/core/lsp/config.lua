@@ -8,6 +8,14 @@ end
 
 --------------------------------------------------
 
+local PY_ROOT_MARKERS = {
+  "pyproject.toml",
+  "setup.py",
+  "requirements.txt"
+}
+
+--------------------------------------------------
+
 
 -- (lsp_config, is_enabled)
 local config = {
@@ -32,17 +40,28 @@ pyrefly = {false, {
     "pyrefly",
     "lsp",
   },
-  filetypes = {'python'},
-  root_markers = { "pyproject.toml", "setup.py", "requirements.txt" },
+  filetypes = {"python"},
+  root_markers = PY_ROOT_MARKERS,
 }},
 
+-- testing a new one
+ty = {false, {
+  cmd = {
+    "ty",
+    "server",
+  },
+  filetypes = {"python"}
+  root_markers = PY_ROOT_MARKERS,
+}}
+
+-- works but slow
 basedpyright = {true, {
   cmd = {
     "basedpyright-langserver",
     "--stdio",
   },
   filetypes = {'python'},
-  root_markers = { "pyproject.toml", "setup.py", "requirements.txt" },
+  root_markers = PY_ROOT_MARKERS,
 -- https://docs.basedpyright.com/v1.22.1/configuration/language-server-settings
   settings = {
     basedpyright = {
@@ -57,7 +76,7 @@ ruff = {true, {
     "server",
   },
   filetypes = {'python'},
-  root_markers = { "pyproject.toml", "setup.py", "requirements.txt" },
+  root_markers = PY_ROOT_MARKERS,
 }},
 
 
@@ -103,4 +122,5 @@ end
 return {
   apply_config = apply_config,
 }
+
 

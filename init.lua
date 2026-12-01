@@ -6,6 +6,7 @@ require('core.colorcolumn')
 require('core.clipboard')
 require('core.winbar').setup()
 require('custom.diagnostic')
+
 require('sugar')
 
 ------------------------------------------------------
