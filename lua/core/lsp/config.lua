@@ -50,9 +50,9 @@ ty = {false, {
     "ty",
     "server",
   },
-  filetypes = {"python"}
+  filetypes = {"python"},
   root_markers = PY_ROOT_MARKERS,
-}}
+}},
 
 -- works but slow
 basedpyright = {true, {
