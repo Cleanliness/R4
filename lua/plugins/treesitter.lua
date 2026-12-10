@@ -20,19 +20,17 @@ local lang_base = {
 }
 
 local config = function()
+  -- treesitter cli guard
+  if vim.fn.executable('tree-sitter') == 0 then
+    return
+  end
   local ts = require('nvim-treesitter')
   ts.install(lang_base)
-  -- ts.setup({
-  --   ensure_installed = lang_base,       -- Install the base languages
-  --   auto_install = false,               -- Auto install parser when entering a file
-  --   highlight = { enable = true },
-  --   indent = { enable = true }
-  -- })
 end
 
 --------------------------------------------------
 
---https://github.com/nvim-treesitter/nvim-treesitter/discussions/7901
+-- https://github.com/nvim-treesitter/nvim-treesitter/discussions/7901
 return {
   config = config
 }

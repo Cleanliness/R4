@@ -1,326 +1,171 @@
--- like a statusbar but on top, and buffer local
+-- Per-window bar on top. Takes over what the local statusline used to show
+-- (statusline is global, see core/statusline.lua):
+--   name, help/preview/modified/readonly flags, scope, E/W counts,
+--   position as % through the buffer
+-- Hidden in terminals.
 
 local M = {}
 
-M.config = {
-  enabled = true,
-  show_file_name = false,
-  show_file_path = false,        -- relative to cwd
-  show_modified = true,          -- file modified indicator
-  show_readonly = true,          -- read only indicator
-  show_treesitter_scope = true,  -- show current function/class context
-  max_path_length = 80,          -- truncation limit
-  max_scope_length = 30,         -- treesitter scope truncation limit
+local SEP = ' ⟩ '
+local MAX_SCOPE = 40
 
-  -- Icons
-  icons = {
-    modified = " ●",
-    readonly = " R",
-    separator = " ",
-    scope_separator = " ⟩ ",
-    scope_prefix = " » ",
-    path_separator = "/",
-  },
-
-  -- Highlight groups (matching statusline)
-  highlights = {
-    background = "$fg",
-    path = "StatusLine",
-    file_name = "StatusLine",
-    modified = "StatusLine",
-    readonly = "StatusLine",
-    scope = "StatusLine",
-    separator = "StatusLine",
-  },
-
-  -- Exclude filetypes
-  exclude_filetypes = {
-    "help",
-    "startify",
-    "dashboard",
-    "packer",
-    "neogitstatus",
-    "NvimTree",
-    "Trouble",
-    "alpha",
-    "lir",
-    "Outline",
-    "spectre_panel",
-    "toggleterm",
-    "qf",
-  },
-
-  -- Exclude buftypes
-  exclude_buftypes = {
-    "terminal",
-    "nofile",
-    "quickfix",
-    "prompt",
-  },
+-- treesitter node types that count as a scope, matched as substrings
+local SCOPE_KINDS = {
+  'function', 'method', 'class', 'struct', 'impl', 'trait',
+  'interface', 'enum', 'module', 'namespace',
 }
+-- ...but only declaration-like nodes, not calls/arguments/etc
+local SCOPE_SUFFIXES = { 'definition', 'declaration', 'item', 'specifier', 'statement' }
 
 --------------------------------------------------
 --                   Helpers
 --------------------------------------------------
 
--- Helper function to check if winbar should be shown
-local function should_show_winbar()
-  local buftype = vim.bo.buftype
-  local filetype = vim.bo.filetype
-
-  -- Skip excluded buftypes
-  if vim.tbl_contains(M.config.exclude_buftypes, buftype) then
-    return false
+local function is_scope(node_type)
+  local kind_ok, suffix_ok = false, false
+  for _, k in ipairs(SCOPE_KINDS) do
+    if node_type:find(k, 1, true) then kind_ok = true break end
   end
-
-  -- Skip excluded filetypes
-  if vim.tbl_contains(M.config.exclude_filetypes, filetype) then
-    return false
+  if not kind_ok then return false end
+  for _, s in ipairs(SCOPE_SUFFIXES) do
+    if node_type:find(s, 1, true) then suffix_ok = true break end
   end
-
-  -- Skip empty buffers
-  if vim.api.nvim_buf_get_name(0) == "" then
-    return false
-  end
-
-  return true
+  return suffix_ok
 end
 
--- Truncate path if too long
-local function truncate_path(path, max_length)
-  if #path <= max_length then
-    return path
+-- best-effort name of a scope node across grammars
+local function scope_name(node, buf)
+  local target = node:field('name')[1]
+
+  -- C/C++: function_definition -> declarator -> ... -> identifier
+  if not target then
+    local d = node:field('declarator')[1]
+    while d and d:field('declarator')[1] do
+      d = d:field('declarator')[1]
+    end
+    target = d
   end
 
-  return "..." .. path:sub(-(max_length - 3))
+  -- rust impl blocks
+  if not target then
+    target = node:field('type')[1]
+  end
+
+  if not target then return nil end
+  local text = vim.treesitter.get_node_text(target, buf)
+  return text:match('^[^\n]*')
 end
 
+local function ts_scope(win, buf)
+  local cursor = vim.api.nvim_win_get_cursor(win)
+  local ok, node = pcall(vim.treesitter.get_node, {
+    bufnr = buf,
+    pos = { cursor[1] - 1, cursor[2] },
+    ignore_injections = false,
+  })
+  if not ok or not node then return '' end
 
--- Get file path relative to current working directory
-local function get_file_path()
-  if not M.config.show_file_name then
-    return ""
-  end
-
-  local filepath = vim.fn.expand("%:~:.")
-
-  if not M.config.show_file_path then
-    return "%#" .. M.config.highlights.file_name .. "#" .. vim.fn.expand("%:t") -- Just filename
-  end
-
-  -- Replace path separator with custom separator
-  local path_parts = vim.split(filepath, "/")
-  local formatted_path = table.concat(path_parts, M.config.icons.path_separator)
-
-  return "%#" .. M.config.highlights.path .. "#" .. truncate_path(formatted_path, M.config.max_path_length)
-end
-
-
--- Get file status indicators
-local function get_file_status()
-  local status = ""
-
-  if M.config.show_modified and vim.bo.modified then
-    status = status .. "%#" .. M.config.highlights.modified .. "#" .. M.config.icons.modified
-  end
-
-  if M.config.show_readonly and vim.bo.readonly then
-    status = status .. "%#" .. M.config.highlights.readonly .. "#" .. M.config.icons.readonly
-  end
-
-  return status
-end
-
-
--- Get treesitter scope context
-local function get_treesitter_scope()
-  if not M.config.show_treesitter_scope then
-    return ""
-  end
-
-  -- Check if treesitter is available
-  local ok, ts_utils = pcall(require, "nvim-treesitter.ts_utils")
-  if not ok then
-    return ""
-  end
-
-  -- Get the current buffer and cursor position
-  local bufnr = vim.api.nvim_get_current_buf()
-  local cursor = vim.api.nvim_win_get_cursor(0)
-  local row = cursor[1] - 1 -- treesitter uses 0-based indexing
-
-  -- Get the parser for the current buffer
-  local ok_parser, parser = pcall(vim.treesitter.get_parser, bufnr)
-  if not ok_parser or not parser then
-    return ""
-  end
-
-  -- Get the syntax tree
-  local tree = parser:parse()[1]
-  if not tree then
-    return ""
-  end
-
-  local root = tree:root()
-
-  -- Find the innermost node containing the cursor
-  local current_node = root:descendant_for_range(row, 0, row, -1)
-  if not current_node then
-    return ""
-  end
-
-  -- Look for function/class/method nodes
-  local scope_types = {
-    "function_definition",
-    "function_declaration",
-    "method_definition",
-    "class_definition",
-    "class_declaration",
-    "interface_declaration",
-    "struct_declaration",
-    "enum_declaration",
-    "function",
-    "method",
-    "class",
-    "interface",
-    "struct",
-    "enum",
-    "impl_item",
-    "trait_definition",
-    "namespace_definition",
-    "module_definition",
-  }
-
-  local scopes = {}
-  local node = current_node
-
-  -- Traverse up the tree to find scope nodes
+  local names = {}
   while node do
-    local node_type = node:type()
-
-    if vim.tbl_contains(scope_types, node_type) then
-      -- Try to get the name of the scope
-      local name = get_scope_name(node, node_type)
-      if name and name ~= "" then
-        table.insert(scopes, 1, name) -- Insert at beginning to maintain order
+    if is_scope(node:type()) then
+      local name = scope_name(node, buf)
+      if name and name ~= '' then
+        table.insert(names, 1, name)
       end
     end
-
     node = node:parent()
   end
+  if #names == 0 then return '' end
 
-  if #scopes == 0 then
-    return ""
+  local text = table.concat(names, SEP)
+  if vim.fn.strchars(text) > MAX_SCOPE then
+    text = '…' .. vim.fn.strcharpart(text, vim.fn.strchars(text) - MAX_SCOPE + 1)
   end
-
-  -- Join scopes with separator and truncate if needed
-  local scope_text = table.concat(scopes, M.config.icons.scope_separator)
-  scope_text = truncate_path(scope_text, M.config.max_scope_length)
-
-  return "%#" .. M.config.highlights.scope .. "#" .. M.config.icons.scope_prefix .. scope_text
+  return text
 end
 
--- Helper function to extract scope name from treesitter node
-function get_scope_name(node, node_type)
-  local name = ""
-
-  -- Look for name/identifier child nodes
-  for child in node:iter_children() do
-    local child_type = child:type()
-
-    if child_type == "identifier" or child_type == "name" then
-      name = vim.treesitter.get_node_text(child, 0)
-      break
-    elseif child_type == "function_name" or child_type == "class_name" then
-      -- Some languages have specific name node types
-      name = vim.treesitter.get_node_text(child, 0)
-      break
-    end
-  end
-
-  -- If no direct name found, try to find it in nested structures
-  if name == "" then
-    for child in node:iter_children() do
-      for grandchild in child:iter_children() do
-        local grandchild_type = grandchild:type()
-        if grandchild_type == "identifier" or grandchild_type == "name" then
-          name = vim.treesitter.get_node_text(grandchild, 0)
-          break
-        end
-      end
-      if name ~= "" then break end
-    end
-  end
-
-  return name
+local function diagnostics(buf)
+  local counts = vim.diagnostic.count(buf)
+  local parts = {}
+  local e = counts[vim.diagnostic.severity.ERROR]
+  local w = counts[vim.diagnostic.severity.WARN]
+  if e then table.insert(parts, '%#DiagnosticError#E' .. e) end
+  if w then table.insert(parts, '%#DiagnosticWarn#W' .. w) end
+  if #parts == 0 then return '' end
+  return table.concat(parts, ' ') .. '%*'
 end
 
+local function escape(s)
+  return (s:gsub('%%', '%%%%'))
+end
 
 --------------------------------------------------
 --                 Construction
 --------------------------------------------------
 
-function M.create_winbar()
-  if not M.config.enabled or not should_show_winbar() then
-    return ""
+function M.render()
+  local win = vim.g.statusline_winid
+  if type(win) ~= 'number' or not vim.api.nvim_win_is_valid(win) then
+    win = vim.api.nvim_get_current_win()
+  end
+  local buf = vim.api.nvim_win_get_buf(win)
+
+  local scope = ts_scope(win, buf)
+  if scope ~= '' then
+    scope = '%#Comment#' .. escape(scope) .. '%*'
   end
 
-  local file_path = get_file_path()
-  local file_status = get_file_status()
-  local scope = get_treesitter_scope()
-
-  -- Build content without individual highlights first
-  local content = file_path:gsub("%%#.-#", "") -- Strip existing highlights
-
-  if scope ~= "" then
-    content = content .. scope:gsub("%%#.-#", "")
-  end
-
-  if file_status ~= "" then
-    content = content .. M.config.icons.separator .. file_status:gsub("%%#.-#", "")
-  end
-
-  -- Apply single background highlight to entire content
-  return "%#" .. M.config.highlights.background .. "#" .. content .. "%*"
-end
-
-
--- Setup function to configure winbar
-function M.setup(opts)
-  -- Merge user config with defaults
-  M.config = vim.tbl_deep_extend("force", M.config, opts or {})
-
-  -- Set up autocommands to update winbar
-  local group = vim.api.nvim_create_augroup("CustomWinbar", { clear = true })
-
-  vim.api.nvim_create_autocmd({
-    "BufEnter",
-    "BufWritePost",
-    "TextChanged",
-    "TextChangedI",
-    "WinEnter",
-    "CursorMoved",
-    "CursorMovedI",
-  }, {
-    group = group,
-    callback = function()
-      if should_show_winbar() then
-        vim.wo.winbar = M.create_winbar()
-      else
-        vim.wo.winbar = nil
-      end
-    end,
+  -- left: file + flags, right: scope, diagnostics
+  return table.concat({
+    ' %f %h%w%m%r',
+    '%=',
+    scope,
+    ' ',
+    diagnostics(buf),
+    ' %p%% ',
   })
 end
 
--- Manual update function
-function M.update()
-  if should_show_winbar() then
-    vim.wo.winbar = M.create_winbar()
-  else
-    vim.wo.winbar = nil
+local EXPR = "%{%v:lua.require'core.winbar'.render()%}"
+
+local function wants_winbar(win)
+  if vim.api.nvim_win_get_config(win).relative ~= '' then
+    return false -- floating
+  end
+  local buf = vim.api.nvim_win_get_buf(win)
+  local bt = vim.bo[buf].buftype
+  if bt == 'help' then
+    return true
+  end
+  if bt ~= '' then
+    return false -- prompt, quickfix, nofile scratch
+  end
+  return vim.api.nvim_buf_get_name(buf) ~= '' or vim.bo[buf].filetype == 'directory'
+end
+
+function M.update(win)
+  win = win or vim.api.nvim_get_current_win()
+  if not vim.api.nvim_win_is_valid(win) then return end
+  local want = wants_winbar(win) and EXPR or ''
+  if vim.wo[win].winbar ~= want then
+    vim.wo[win].winbar = want
   end
 end
 
-return M
+function M.setup()
+  local group = vim.api.nvim_create_augroup('custom.winbar', { clear = true })
 
+  -- decide per window whether it gets a bar
+  vim.api.nvim_create_autocmd({ 'BufWinEnter', 'WinEnter', 'FileType', 'TermOpen', 'BufFilePost' }, {
+    group = group,
+    callback = function() M.update() end,
+  })
+
+  -- winbar isn't redrawn on every cursor move by itself; scope depends on it
+  vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI', 'DiagnosticChanged' }, {
+    group = group,
+    callback = function() vim.cmd.redrawstatus() end,
+  })
+end
+
+return M

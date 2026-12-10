@@ -5,6 +5,7 @@ require('core.options')
 require('core.colorcolumn')
 require('core.clipboard')
 require('core.winbar').setup()
+require('core.statusline').setup()
 require('custom.diagnostic')
 
 require('sugar')
@@ -21,7 +22,6 @@ vim.pack.add({
   gh .. 'nvim-lua/plenary.nvim',                    -- telescope dep
   gh .. 'tpope/vim-sleuth',                         -- auto indent
   gh .. 'lewis6991/gitsigns.nvim',
-  gh .. "folke/zen-mode.nvim",                      -- vcenter buf
 
   -- requires config
   gh .. "navarasu/onedark.nvim",
@@ -54,7 +54,7 @@ require('plugins.blink_cmp').config()
 --                post-config things
 ------------------------------------------------------
 require('core.keymaps')
-require('custom.netrw')
+require('custom.dir')
 require('custom.term')
 
 -- telescope.* not working

@@ -8,8 +8,8 @@ local function onedark_setup()
 
   require('onedark').setup {
     toggle_style_key = "<leader>ts",
-    style = "dark",
-    toggle_style_list = {"light", "dark"},
+    style = "darker",
+    toggle_style_list = {"light", "darker"},
     code_style = {
       comments = 'none',
       keywords = 'none',

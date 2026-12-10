@@ -153,7 +153,10 @@ end
 -------------------------------------------------------
 
 local init = function()
+  -- dep guard
   local ok, builtin = pcall(require, 'telescope.builtin')
+  ok = ok and vim.fn.executable('git')
+
   if not ok then
     return
   end

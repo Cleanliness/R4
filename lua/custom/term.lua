@@ -27,12 +27,19 @@ vim.api.nvim_create_user_command('Verm', function(opts)
   vim.cmd('startinsert')
 end, { nargs = '*', bang = true })
 
--- open terminal in horizontal split
-vim.api.nvim_create_user_command('Herm', function(opts)
-  local pos = opts.bang and 'leftabove split' or 'split'
-  vim.cmd(pos .. ' | resize ' .. math.floor(vim.o.lines * 0.25) .. ' | terminal ' .. opts.args)
-  vim.cmd('startinsert')
-end, { nargs = '*', bang = true })
+-- open terminal in horizontal split, `ratio` of the screen height
+local function hsplit_term(ratio)
+  return function(opts)
+    local pos = opts.bang and 'leftabove split' or 'split'
+    vim.cmd(pos .. ' | resize ' .. math.floor(vim.o.lines * ratio) .. ' | terminal ' .. opts.args)
+    vim.cmd('startinsert')
+  end
+end
+
+-- short horizontal terminal
+vim.api.nvim_create_user_command('Herm', hsplit_term(0.25), { nargs = '*', bang = true })
+-- half-height horizontal terminal
+vim.api.nvim_create_user_command('Harm', hsplit_term(0.5), { nargs = '*', bang = true })
 
 -- open terminal in a new tab
 vim.api.nvim_create_user_command('Tarm', function(opts)

@@ -10,8 +10,8 @@ kmset('n', 'k', "v:count == 0 ? 'gk' : 'k'", { expr = true, silent = true })
 kmset('n', 'j', "v:count == 0 ? 'gj' : 'j'", { expr = true, silent = true })
 
 -- Diagnostic keymaps
-kmset('n', '[d', vim.diagnostic.goto_prev, { desc = 'Go to previous diagnostic message' })
-kmset('n', ']d', vim.diagnostic.goto_next, { desc = 'Go to next diagnostic message' })
+kmset('n', '[d', function() vim.diagnostic.jump({ count = -1, float = true }) end, { desc = 'Go to previous diagnostic message' })
+kmset('n', ']d', function() vim.diagnostic.jump({ count = 1, float = true }) end, { desc = 'Go to next diagnostic message' })
 kmset('n', '<C-a>', vim.diagnostic.open_float, { desc = 'Open floating diagnostic message' })
 kmset('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Open diagnostics list' })
 
